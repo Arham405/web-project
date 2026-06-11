@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameVault — Player Cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #050a12;
+    --bg2: #080f1c;
+    --card: #0d1828;
+    --border: #1a2f4a;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --gold: #ffd700;
+    --diamond: #b9f2ff;
+    --silver: #c0c0c0;
+    --text: #e8f4fd;
+    --muted: #5a7a99;
+    --green: #00ff88;
+    --purple: #a855f7;
+    --header-bg: rgba(5,10,18,0.85);
+    --controls-bg: rgba(8,15,28,0.7);
+    --stat-box-bg: rgba(0,0,0,0.25);
+    --grid-line: rgba(0,212,255,0.03);
+    --orb1: rgba(0,212,255,0.06);
+    --orb2: rgba(255,107,53,0.05);
+    --orb3: rgba(168,85,247,0.04);
+    --toggle-bg: #1a2f4a;
+    --toggle-knob: #00d4ff;
+    --shadow-card: rgba(0,0,0,0.5);
+    --scrollbar-thumb: #1a2f4a;
+    --input-bg: #0d1828;
+    --tab-active-bg: rgba(0,212,255,0.12);
+    --section-bg: rgba(8,15,28,0.6);
+    --tournament-card: #0a1520;
+    --team-card: #0a1520;
+  }
+
+  [data-theme="light"] {
+    --bg: #f0f4f8;
+    --bg2: #e2e8f0;
+    --card: #ffffff;
+    --border: #c8d8e8;
+    --accent: #0077cc;
+    --accent2: #e05a1f;
+    --gold: #b8860b;
+    --diamond: #0077aa;
+    --silver: #607090;
+    --text: #1a2540;
+    --muted: #6080a0;
+    --green: #009955;
+    --purple: #7c3aed;
+    --header-bg: rgba(240,244,248,0.92);
+    --controls-bg: rgba(226,232,240,0.85);
+    --stat-box-bg: rgba(0,0,0,0.04);
+    --grid-line: rgba(0,119,204,0.04);
+    --orb1: rgba(0,119,204,0.07);
+    --orb2: rgba(224,90,31,0.06);
+    --orb3: rgba(124,58,237,0.05);
+    --toggle-bg: #c8d8e8;
+    --toggle-knob: #f6a800;
+    --shadow-card: rgba(0,0,0,0.12);
+    --scrollbar-thumb: #b0c4d8;
+    --input-bg: #ffffff;
+    --tab-active-bg: rgba(0,119,204,0.1);
+    --section-bg: rgba(226,232,240,0.6);
+    --tournament-card: #f8fafc;
+    --team-card: #f8fafc;
+  }
+
+  *, *::before, *::after {
+    transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+  }
+  .card-inner, .player-card { transition: none; }
+  .card-front { transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s, background-color 0.35s; }
+  .bar-fill { transition: width 0.8s cubic-bezier(0.23,1,0.32,1) !important; }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image: linear-gradient(var(--grid-line) 1px,transparent 1px), linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+    background-size: 50px 50px;
+    pointer-events:none; z-index:0;
+  }
+
+  .orb { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; }
+  .orb1 { width:400px; height:400px; background:var(--orb1); top:-100px; right:-100px; }
+  .orb2 { width:300px; height:300px; background:var(--orb2); bottom:100px; left:-80px; }
+  .orb3 { width:250px; height:250px; background:var(--orb3); top:50%; left:50%; transform:translate(-50%,-50%); }
+
+  header {
+    position:relative; z-index:10;
+    padding:1.4rem 3rem;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;
+    border-bottom:1px solid var(--border);
+    background:var(--header-bg);
+    backdrop-filter:blur(20px);
+  }
+
+  .logo {
+    font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900; letter-spacing:0.1em;
+    background:linear-gradient(135deg,var(--accent),var(--purple));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .logo span {
+    background:linear-gradient(135deg,var(--accent2),var(--gold));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+
+  .header-right { display:flex; align-items:center; gap:2rem; flex-wrap:wrap; }
+
+  .header-stats { display:flex; gap:2rem; font-size:0.85rem; color:var(--muted); font-weight:600; letter-spacing:0.05em; text-transform:uppercase; }
+  .header-stats span strong { color:var(--accent); font-family:'Orbitron',monospace; }
+
+  /* THEME TOGGLE */
+  .theme-toggle {
+    display:flex; align-items:center; gap:0.6rem;
+    cursor:pointer; user-select:none; flex-shrink:0;
+    padding:0.4rem 0.8rem;
+    border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .theme-toggle:hover { border-color:var(--accent); }
+
+  .theme-icon { font-size:1rem; line-height:1; display:inline-block; }
+  [data-theme="light"] .theme-icon-moon { opacity:0.35; transform:scale(0.8); }
+  [data-theme="dark"]  .theme-icon-sun  { opacity:0.35; transform:scale(0.8); }
+
+  .toggle-track {
+    width:44px; height:24px;
+    background:var(--toggle-bg);
+    border-radius:99px; position:relative;
+    border:1px solid var(--border);
+  }
+  .toggle-knob {
+    position:absolute; top:3px; left:3px;
+    width:16px; height:16px; border-radius:50%;
+    background:var(--toggle-knob);
+    transition:left 0.3s cubic-bezier(0.23,1,0.32,1), background 0.35s !important;
+    box-shadow:0 2px 6px rgba(0,0,0,0.3);
+  }
+  [data-theme="light"] .toggle-knob { left:23px; }
+
+  .toggle-label {
+    font-family:'Orbitron',monospace; font-size:0.62rem; font-weight:700;
+    letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); min-width:36px;
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    position:relative; z-index:10;
+    display:flex; gap:0; overflow-x:auto;
+    background:var(--bg2);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-tab {
+    flex-shrink:0; padding:0.9rem 2rem;
+    font-family:'Orbitron',monospace; font-size:0.7rem; font-weight:700;
+    letter-spacing:0.12em; text-transform:uppercase; color:var(--muted);
+    cursor:pointer; border:none; background:transparent;
+    border-bottom:2px solid transparent;
+    display:flex; align-items:center; gap:0.5rem;
+    transition:color 0.2s, border-color 0.2s, background 0.2s !important;
+  }
+  .nav-tab:hover { color:var(--text); background:rgba(255,255,255,0.03); }
+  .nav-tab.active { color:var(--accent); border-bottom-color:var(--accent); background:var(--tab-active-bg); }
+  .tab-badge {
+    font-family:'Rajdhani',sans-serif; font-size:0.7rem; font-weight:700;
+    background:rgba(0,212,255,0.12); color:var(--accent); border:1px solid rgba(0,212,255,0.25);
+    border-radius:4px; padding:1px 6px; min-width:20px; text-align:center;
+  }
+
+  /* SECTION PANELS */
+  .panel { display:none; }
+  .panel.active { display:block; }
+
+  /* CONTROLS */
+  .controls {
+    position:relative; z-index:10;
+    padding:1.8rem 3rem;
+    background:var(--controls-bg);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(10px);
+  }
+
+  .controls-title {
+    font-family:'Orbitron',monospace; font-size:0.7rem;
+    letter-spacing:0.2em; color:var(--muted); text-transform:uppercase; margin-bottom:1rem;
+  }
+
+  .filters-row { display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end; }
+
+  .search-wrap { position:relative; flex:1; min-width:220px; }
+  .search-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--accent); font-size:1rem; pointer-events:none; }
+
+  input[type="text"], select {
+    background:var(--input-bg); border:1px solid var(--border);
+    color:var(--text); font-family:'Rajdhani',sans-serif;
+    font-size:1rem; font-weight:600; letter-spacing:0.03em;
+    border-radius:8px; outline:none;
+  }
+  input[type="text"] { width:100%; padding:0.75rem 1rem 0.75rem 2.5rem; }
+  select {
+    padding:0.75rem 2.5rem 0.75rem 1rem; appearance:none; cursor:pointer; min-width:180px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%2300d4ff'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 12px center;
+  }
+  [data-theme="light"] select {
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%230077cc'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  }
+  input[type="text"]:focus, select:focus {
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(0,212,255,0.12);
+  }
+  [data-theme="light"] input[type="text"]:focus,
+  [data-theme="light"] select:focus { box-shadow:0 0 0 3px rgba(0,119,204,0.15); }
+
+  .filter-label {
+    font-size:0.72rem; color:var(--muted); font-weight:700;
+    text-transform:uppercase; letter-spacing:0.1em;
+    display:flex; flex-direction:column; gap:0.3rem;
+  }
+
+  .btn-reset {
+    background:transparent; border:1px solid var(--border); color:var(--muted);
+    font-family:'Rajdhani',sans-serif; font-size:0.9rem; font-weight:700;
+    letter-spacing:0.08em; text-transform:uppercase;
+    padding:0.75rem 1.4rem; border-radius:8px; cursor:pointer;
+  }
+  .btn-reset:hover { border-color:var(--accent2); color:var(--accent2); box-shadow:0 0 12px rgba(255,107,53,0.2); }
+
+  .results-bar { display:flex; align-items:center; justify-content:space-between; margin-top:1rem; font-size:0.85rem; color:var(--muted); font-weight:600; letter-spacing:0.05em; }
+  #results-count strong { color:var(--accent); font-family:'Orbitron',monospace; }
+
+  /* API INDICATOR */
+  .api-indicator {
+    display:inline-flex; align-items:center; gap:0.4rem;
+    font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700;
+    letter-spacing:0.1em; padding:3px 10px; border-radius:4px;
+    background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.2);
+    color:var(--green);
+  }
+  .api-dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation:blink 1.5s ease infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .api-route-tag {
+    font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700;
+    letter-spacing:0.06em; padding:2px 8px; border-radius:4px;
+    background:rgba(0,212,255,0.07); border:1px solid rgba(0,212,255,0.15);
+    color:var(--accent); margin-left:0.5rem;
+  }
+
+  /* MAIN */
+  .main { position:relative; z-index:5; padding:2.5rem 3rem; }
+
+  #cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; }
+
+  /* PLAYER CARD */
+  .player-card { perspective:1000px; }
+  .card-inner { position:relative; width:100%; transform-style:preserve-3d; border-radius:16px; }
+
+  .player-card.flipping .card-inner { animation:flipCard 0.7s cubic-bezier(0.23,1,0.32,1); }
+  @keyframes flipCard {
+    0%  { transform:rotateY(0deg); }
+    50% { transform:rotateY(90deg); }
+    100%{ transform:rotateY(0deg); }
+  }
+
+  .card-front {
+    backface-visibility:hidden; background:var(--card);
+    border:1px solid var(--border); border-radius:16px;
+    overflow:hidden; cursor:pointer; position:relative;
+  }
+  .player-card:hover .card-front { transform:translateY(-4px); box-shadow:0 12px 40px var(--shadow-card); border-color:var(--accent); }
+  .rank-1 .card-front { border-color:var(--diamond); box-shadow:0 0 20px rgba(185,242,255,0.08); }
+  .rank-2 .card-front { border-color:var(--gold); }
+  .rank-3 .card-front { border-color:var(--silver); }
+
+  .card-banner { height:90px; position:relative; overflow:hidden; }
+  .card-banner-bg { position:absolute; inset:0; }
+  .game-fortnite .card-banner-bg { background:linear-gradient(135deg,#1a0533,#4a0e8f,#7c3aed); }
+  .game-valorant .card-banner-bg { background:linear-gradient(135deg,#1a0000,#6b0000,#ff4655); }
+  .game-cod .card-banner-bg      { background:linear-gradient(135deg,#0a0a0a,#1a2a1a,#3d7a3d); }
+  .game-lol .card-banner-bg      { background:linear-gradient(135deg,#0a1628,#0f3460,#c89b3c); }
+  .game-apex .card-banner-bg     { background:linear-gradient(135deg,#1a0a00,#5a2d00,#ff6a00); }
+  .game-cs2 .card-banner-bg      { background:linear-gradient(135deg,#0a0a1a,#1a1a4a,#4a6cf7); }
+  .game-pubg .card-banner-bg     { background:linear-gradient(135deg,#1a1200,#4a3600,#f0a500); }
+
+  .card-banner::after { content:''; position:absolute; bottom:0; left:0; right:0; height:40px; background:linear-gradient(transparent,var(--card)); }
+
+  .game-badge {
+    position:absolute; top:10px; right:12px;
+    font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px;
+    background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);
+    backdrop-filter:blur(4px);
+  }
+
+  .card-avatar-wrap { position:absolute; bottom:-30px; left:20px; z-index:5; }
+  .card-avatar {
+    width:70px; height:70px; border-radius:50%;
+    border:3px solid var(--border); background:var(--bg2);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem; font-weight:900; font-family:'Orbitron',monospace;
+    color:var(--accent); overflow:visible; position:relative;
+  }
+  .rank-1 .card-avatar { border-color:var(--diamond); color:var(--diamond); }
+  .rank-2 .card-avatar { border-color:var(--gold); color:var(--gold); }
+  .rank-3 .card-avatar { border-color:var(--silver); color:var(--silver); }
+
+  .diamond-badge { display:none; position:absolute; top:-8px; right:-8px; width:24px; height:24px; z-index:10; }
+  .rank-1 .diamond-badge { display:block; }
+  .diamond-shape {
+    width:100%; height:100%;
+    background:linear-gradient(135deg,#e0f7ff,#b9f2ff,#80e8ff);
+    clip-path:polygon(50% 0%,100% 35%,75% 100%,25% 100%,0% 35%);
+    animation:diamondGlow 2s ease-in-out infinite alternate;
+  }
+  @keyframes diamondGlow {
+    from { filter:brightness(1); }
+    to   { filter:brightness(1.3) drop-shadow(0 0 6px #b9f2ff); }
+  }
+
+  .rank-badge {
+    position:absolute; top:-8px; right:-8px; width:22px; height:22px;
+    border-radius:50%; font-family:'Orbitron',monospace; font-size:0.55rem; font-weight:900;
+    align-items:center; justify-content:center; z-index:10; display:none;
+  }
+  .rank-2 .rank-badge { background:var(--gold); color:#000; display:flex; }
+  .rank-3 .rank-badge { background:var(--silver); color:#000; display:flex; }
+
+  .card-body { padding:2.5rem 1.2rem 1.2rem; }
+  .card-name { font-family:'Orbitron',monospace; font-size:1rem; font-weight:700; letter-spacing:0.05em; color:var(--text); margin-bottom:0.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rank-1 .card-name { color:var(--diamond); }
+  .rank-2 .card-name { color:var(--gold); }
+  .card-handle { font-size:0.8rem; color:var(--muted); font-weight:600; margin-bottom:1rem; }
+
+  .card-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:0.5rem; margin-bottom:1rem; }
+  .stat-box { background:var(--stat-box-bg); border:1px solid var(--border); border-radius:8px; padding:0.5rem 0.3rem; text-align:center; }
+  .stat-val { font-family:'Orbitron',monospace; font-size:0.95rem; font-weight:700; color:var(--accent); line-height:1; margin-bottom:0.2rem; }
+  .rank-1 .stat-val { color:var(--diamond); }
+  .rank-2 .stat-val { color:var(--gold); }
+  .stat-lbl { font-size:0.65rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; }
+
+  .card-footer { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:0.8rem; margin-top:0.5rem; }
+  .rank-display { display:flex; align-items:center; gap:0.4rem; font-family:'Orbitron',monospace; font-size:0.75rem; font-weight:700; }
+  .rank-num { font-size:1.4rem; line-height:1; color:var(--accent2); }
+  .rank-1 .rank-num { color:var(--diamond); }
+  .rank-2 .rank-num { color:var(--gold); }
+  .rank-3 .rank-num { color:var(--silver); }
+  .rank-label { color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; }
+
+  .win-rate-bar { flex:1; margin-left:1rem; }
+  .win-rate-label { display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.3rem; }
+  .win-rate-val { color:var(--green); }
+  .bar-track { height:4px; background:var(--border); border-radius:99px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent),var(--green)); }
+  .rank-1 .bar-fill { background:linear-gradient(90deg,var(--diamond),var(--accent)); }
+  .rank-2 .bar-fill { background:linear-gradient(90deg,var(--gold),var(--accent2)); }
+
+  .rank-pill { position:absolute; top:10px; left:12px; font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:900; padding:3px 8px; border-radius:4px; z-index:5; letter-spacing:0.08em; }
+  .rank-1 .rank-pill { background:rgba(185,242,255,0.15); color:var(--diamond); border:1px solid rgba(185,242,255,0.3); }
+  .rank-2 .rank-pill { background:rgba(255,215,0,0.12); color:var(--gold); border:1px solid rgba(255,215,0,0.25); }
+  .rank-3 .rank-pill { background:rgba(192,192,192,0.1); color:var(--silver); border:1px solid rgba(192,192,192,0.2); }
+  .rank-pill { background:rgba(0,212,255,0.06); color:var(--accent); border:1px solid rgba(0,212,255,0.15); }
+
+  .glow-line { position:absolute; bottom:0; left:0; right:0; height:2px; opacity:0.4; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
+  .rank-1 .glow-line { background:linear-gradient(90deg,transparent,var(--diamond),transparent); }
+  .rank-2 .glow-line { background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+  .rank-3 .glow-line { background:linear-gradient(90deg,transparent,var(--silver),transparent); }
+
+  .empty-state { grid-column:1/-1; text-align:center; padding:5rem 2rem; color:var(--muted); }
+  .empty-state .icon { font-size:3rem; margin-bottom:1rem; opacity:0.4; }
+  .empty-state h3 { font-family:'Orbitron',monospace; font-size:1.1rem; margin-bottom:0.5rem; color:var(--border); text-transform:uppercase; letter-spacing:0.1em; }
+
+  .section-label { font-family:'Orbitron',monospace; font-size:0.7rem; letter-spacing:0.2em; text-transform:uppercase; padding:0.4rem 0.9rem; border-radius:99px; margin-bottom:1.5rem; display:inline-flex; align-items:center; gap:0.5rem; }
+  .label-top { background:rgba(185,242,255,0.08); border:1px solid rgba(185,242,255,0.2); color:var(--diamond); }
+  .label-all { background:rgba(0,212,255,0.06); border:1px solid rgba(0,212,255,0.15); color:var(--accent); }
+  [data-theme="light"] .label-top { background:rgba(0,119,204,0.07); border-color:rgba(0,119,204,0.2); color:var(--accent); }
+
+  .section-divider { display:flex; align-items:center; gap:1rem; margin-bottom:2rem; }
+  .divider-line { flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); }
+
+  @keyframes cardIn { from { opacity:0; transform:translateY(20px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+  .player-card { animation:cardIn 0.4s ease both; }
+
+  /* ===================== TOURNAMENT SECTION ===================== */
+  .tournament-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:1.5rem; }
+
+  .tournament-card {
+    background:var(--tournament-card); border:1px solid var(--border); border-radius:16px;
+    overflow:hidden; position:relative; cursor:pointer;
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s !important;
+  }
+  .tournament-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px var(--shadow-card); border-color:var(--accent); }
+
+  .tournament-banner {
+    height:70px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 1.4rem; position:relative; overflow:hidden;
+  }
+  .tournament-banner::after { content:''; position:absolute; inset:0; background:rgba(0,0,0,0.3); }
+  .tb-fortnite { background:linear-gradient(135deg,#1a0533,#7c3aed,#b45aff); }
+  .tb-valorant  { background:linear-gradient(135deg,#1a0000,#ff4655,#c0392b); }
+  .tb-cod       { background:linear-gradient(135deg,#0a1a0a,#3d7a3d,#5da55d); }
+  .tb-lol       { background:linear-gradient(135deg,#0a1628,#c89b3c,#e8c14e); }
+  .tb-apex      { background:linear-gradient(135deg,#1a0a00,#ff6a00,#e89a00); }
+  .tb-cs2       { background:linear-gradient(135deg,#0a0a1a,#4a6cf7,#7a9cff); }
+  .tb-pubg      { background:linear-gradient(135deg,#1a1200,#f0a500,#ffe066); }
+  .tb-multi     { background:linear-gradient(135deg,#0d0d1a,#7c3aed,#00d4ff); }
+
+  .t-name-wrap { position:relative; z-index:1; }
+  .t-name { font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:900; color:#fff; letter-spacing:0.06em; text-shadow:0 1px 4px rgba(0,0,0,0.5); }
+  .t-game-tag { font-size:0.65rem; color:rgba(255,255,255,0.7); font-weight:600; margin-top:2px; text-transform:uppercase; letter-spacing:0.1em; }
+  .t-prize-wrap { position:relative; z-index:1; text-align:right; }
+  .t-prize { font-family:'Orbitron',monospace; font-size:1.1rem; font-weight:900; color:var(--gold); text-shadow:0 0 12px rgba(255,215,0,0.4); }
+  .t-prize-lbl { font-size:0.6rem; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.1em; }
+
+  .tournament-body { padding:1.2rem 1.4rem; }
+  .t-meta { display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .t-meta-item { display:flex; align-items:center; gap:0.35rem; font-size:0.78rem; color:var(--muted); font-weight:600; }
+  .t-meta-item span { font-size:0.9rem; }
+  .t-meta-item strong { color:var(--text); }
+
+  .t-status { display:inline-flex; align-items:center; gap:0.3rem; font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700; letter-spacing:0.08em; padding:3px 10px; border-radius:4px; }
+  .status-live    { background:rgba(0,255,136,0.1); color:var(--green); border:1px solid rgba(0,255,136,0.25); }
+  .status-open    { background:rgba(0,212,255,0.1); color:var(--accent); border:1px solid rgba(0,212,255,0.25); }
+  .status-upcoming{ background:rgba(168,85,247,0.1); color:var(--purple); border:1px solid rgba(168,85,247,0.25); }
+  .status-closed  { background:rgba(90,122,153,0.1); color:var(--muted); border:1px solid rgba(90,122,153,0.2); }
+  .status-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .status-live .status-dot { animation:blink 1s ease infinite; }
+
+  .t-progress-wrap { margin-top:0.8rem; }
+  .t-progress-label { display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.4rem; }
+  .t-progress-label strong { color:var(--accent); font-family:'Orbitron',monospace; }
+  .t-bar-track { height:5px; background:var(--border); border-radius:99px; overflow:hidden; }
+  .t-bar-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent),var(--purple)); transition:width 0.8s cubic-bezier(0.23,1,0.32,1) !important; }
+
+  .t-glow { position:absolute; bottom:0; left:0; right:0; height:1px; opacity:0.5; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
+
+  /* ===================== TEAMS SECTION ===================== */
+  .teams-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.5rem; }
+
+  .team-card {
+    background:var(--team-card); border:1px solid var(--border); border-radius:16px;
+    overflow:hidden; position:relative; cursor:pointer;
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s !important;
+  }
+  .team-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px var(--shadow-card); border-color:var(--accent2); }
+
+  .team-header {
+    padding:1.2rem 1.4rem; display:flex; align-items:center; gap:1rem;
+    border-bottom:1px solid var(--border); background:var(--stat-box-bg);
+  }
+  .team-logo {
+    width:56px; height:56px; border-radius:12px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.6rem; border:1px solid var(--border); position:relative; overflow:hidden;
+  }
+  .team-info { flex:1; min-width:0; }
+  .team-name { font-family:'Orbitron',monospace; font-size:0.95rem; font-weight:900; color:var(--text); letter-spacing:0.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .team-tag { font-size:0.72rem; color:var(--accent); font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-top:2px; }
+  .team-game-badge { font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; padding:3px 8px; border-radius:4px; background:rgba(0,212,255,0.07); border:1px solid rgba(0,212,255,0.15); color:var(--accent); white-space:nowrap; }
+
+  .team-body { padding:1.2rem 1.4rem; }
+  .team-stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:0.6rem; margin-bottom:1rem; }
+  .team-stat { background:var(--stat-box-bg); border:1px solid var(--border); border-radius:8px; padding:0.5rem 0.4rem; text-align:center; }
+  .team-stat-val { font-family:'Orbitron',monospace; font-size:0.9rem; font-weight:700; color:var(--accent2); }
+  .team-stat-lbl { font-size:0.6rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.05em; margin-top:2px; }
+
+  .team-members { margin-top:0.8rem; }
+  .team-members-label { font-size:0.68rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.5rem; }
+  .team-member-list { display:flex; flex-direction:column; gap:0.3rem; }
+  .team-member {
+    display:flex; align-items:center; gap:0.5rem; padding:0.35rem 0.6rem;
+    background:var(--stat-box-bg); border:1px solid var(--border); border-radius:6px;
+    font-size:0.78rem; color:var(--text); font-weight:600;
+  }
+  .member-role { font-size:0.6rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; margin-left:auto; }
+  .member-captain { color:var(--gold); }
+
+  .team-glow { position:absolute; bottom:0; left:0; right:0; height:1px; opacity:0.5; background:linear-gradient(90deg,transparent,var(--accent2),transparent); }
+
+  /* ===================== API CONSOLE PANEL ===================== */
+  .api-console { max-width:900px; margin:0 auto; }
+  .api-console h2 { font-family:'Orbitron',monospace; font-size:0.9rem; font-weight:700; letter-spacing:0.15em; color:var(--accent); text-transform:uppercase; margin-bottom:1.5rem; display:flex; align-items:center; gap:0.6rem; }
+  .api-endpoint { background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:1.2rem; }
+  .api-ep-header { display:flex; align-items:center; gap:0.8rem; padding:0.85rem 1.2rem; background:var(--stat-box-bg); border-bottom:1px solid var(--border); cursor:pointer; }
+  .api-ep-header:hover { background:rgba(0,212,255,0.04); }
+  .method-badge { font-family:'Orbitron',monospace; font-size:0.65rem; font-weight:900; padding:3px 10px; border-radius:4px; letter-spacing:0.08em; }
+  .method-get { background:rgba(0,255,136,0.12); color:var(--green); border:1px solid rgba(0,255,136,0.2); }
+  .api-path { font-family:'Orbitron',monospace; font-size:0.8rem; color:var(--text); font-weight:700; letter-spacing:0.06em; flex:1; }
+  .api-ep-desc { font-size:0.75rem; color:var(--muted); font-weight:600; }
+  .api-test-btn { font-family:'Orbitron',monospace; font-size:0.6rem; font-weight:700; letter-spacing:0.08em; padding:4px 12px; border-radius:4px; background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.25); color:var(--accent); cursor:pointer; }
+  .api-test-btn:hover { background:rgba(0,212,255,0.2); }
+  .api-response { padding:1rem 1.2rem; font-family:'Courier New',monospace; font-size:0.78rem; color:var(--green); white-space:pre; overflow-x:auto; max-height:250px; overflow-y:auto; display:none; border-top:1px solid var(--border); }
+  .api-response.visible { display:block; }
+  .api-response-placeholder { color:var(--muted); font-style:italic; display:none; padding:0.8rem 1.2rem; font-size:0.78rem; border-top:1px solid var(--border); }
+  .api-response-placeholder.visible { display:block; }
+
+  /* TOAST */
+  .toast {
+    position:fixed; bottom:2rem; right:2rem; z-index:9999;
+    background:var(--card); border:1px solid var(--border); border-left:4px solid var(--accent);
+    color:var(--text); font-family:'Rajdhani',sans-serif; font-size:0.95rem; font-weight:600;
+    padding:0.85rem 1.4rem; border-radius:10px; box-shadow:0 8px 30px var(--shadow-card);
+    display:flex; align-items:center; gap:0.6rem;
+    transform:translateY(20px); opacity:0;
+    transition:transform 0.3s ease, opacity 0.3s ease !important;
+    pointer-events:none;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb); border-radius:3px; }
+
+  @media (max-width:768px) {
+    header { padding:1.2rem 1.5rem; }
+    .controls, .main { padding:1.5rem; }
+    .header-stats { gap:1rem; font-size:0.75rem; }
+    .header-right { gap:1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<header>
+  <div class="logo">Game<span>Vault</span></div>
+  <div class="header-right">
+    <div class="header-stats">
+      <span>Players: <strong id="total-count">0</strong></span>
+      <span>Games: <strong id="game-count">0</strong></span>
+      <span>Top: <strong id="top-rank">—</strong></span>
+    </div>
+    <div class="api-indicator"><div class="api-dot"></div> API LIVE</div>
+    <div class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark / Light Mode">
+      <span class="theme-icon theme-icon-moon">🌙</span>
+      <div class="toggle-track"><div class="toggle-knob"></div></div>
+      <span class="theme-icon theme-icon-sun">☀️</span>
+      <span class="toggle-label" id="theme-label">DARK</span>
+    </div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab('players',this)">
+    🎮 Players <span class="tab-badge" id="tab-players-count">0</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('tournaments',this)">
+    🏆 Tournaments <span class="tab-badge" id="tab-tournaments-count">0</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('teams',this)">
+    🛡️ Teams <span class="tab-badge" id="tab-teams-count">0</span>
+  </button>
+  <button class="nav-tab" onclick="switchTab('api-console',this)">
+    ⚡ API Console
+  </button>
+</nav>
+
+<!-- ==================== PLAYERS PANEL ==================== -->
+<div id="panel-players" class="panel active">
+  <div class="controls">
+    <div class="controls-title" style="display:flex;align-items:center;gap:0.8rem;">
+      ⚡ Search &amp; Filter Players
+      <span class="api-route-tag">GET /players</span>
+      <span class="api-route-tag">GET /players?game=PUBG</span>
+    </div>
+    <div class="filters-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search by player name..." autocomplete="off">
+      </div>
+      <label class="filter-label">
+        Game
+        <select id="game-filter"><option value="">All Games</option></select>
+      </label>
+      <label class="filter-label">
+        Rank
+        <select id="rank-filter">
+          <option value="">All Ranks</option>
+          <option value="1">🥇 Rank #1</option>
+          <option value="2">🥈 Rank #2</option>
+          <option value="3">🥉 Rank #3</option>
+          <option value="top5">Top 5</option>
+          <option value="top10">Top 10</option>
+        </select>
+      </label>
+      <button class="btn-reset" onclick="resetFilters()">✕ Reset</button>
+    </div>
+    <div class="results-bar">
+      <div id="results-count"><strong>0</strong> players found</div>
+      <div id="active-filters" style="font-size:0.8rem;color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <span class="section-label label-top" id="section-label">◆ All Players</span>
+      <div class="divider-line"></div>
+    </div>
+    <div id="cards-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== TOURNAMENTS PANEL ==================== -->
+<div id="panel-tournaments" class="panel">
+  <div class="controls">
+    <div class="controls-title" style="display:flex;align-items:center;gap:0.8rem;">
+      🏆 Tournament Directory
+      <span class="api-route-tag">GET /tournaments</span>
+    </div>
+    <div class="filters-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="tournament-search" placeholder="Search tournaments..." autocomplete="off">
+      </div>
+      <label class="filter-label">
+        Status
+        <select id="tournament-status-filter">
+          <option value="">All Status</option>
+          <option value="live">🔴 Live</option>
+          <option value="open">🔵 Open</option>
+          <option value="upcoming">🟣 Upcoming</option>
+          <option value="closed">⚫ Closed</option>
+        </select>
+      </label>
+      <label class="filter-label">
+        Game
+        <select id="tournament-game-filter">
+          <option value="">All Games</option>
+        </select>
+      </label>
+      <button class="btn-reset" onclick="resetTournamentFilters()">✕ Reset</button>
+    </div>
+    <div class="results-bar">
+      <div id="tournament-results-count"><strong>0</strong> tournaments found</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <span class="section-label label-top">🏆 Active Tournaments</span>
+      <div class="divider-line"></div>
+    </div>
+    <div class="tournament-grid" id="tournament-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== TEAMS PANEL ==================== -->
+<div id="panel-teams" class="panel">
+  <div class="controls">
+    <div class="controls-title" style="display:flex;align-items:center;gap:0.8rem;">
+      🛡️ Player Teams
+      <span class="api-route-tag">GET /teams</span>
+    </div>
+    <div class="filters-row">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="team-search" placeholder="Search teams..." autocomplete="off">
+      </div>
+      <label class="filter-label">
+        Game
+        <select id="team-game-filter">
+          <option value="">All Games</option>
+        </select>
+      </label>
+      <button class="btn-reset" onclick="resetTeamFilters()">✕ Reset</button>
+    </div>
+    <div class="results-bar">
+      <div id="team-results-count"><strong>0</strong> teams found</div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <span class="section-label label-top">🛡️ Registered Teams</span>
+      <div class="divider-line"></div>
+    </div>
+    <div class="teams-grid" id="teams-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== API CONSOLE PANEL ==================== -->
+<div id="panel-api-console" class="panel">
+  <div class="main">
+    <div class="api-console">
+      <h2>⚡ API Console — Express Routes</h2>
+
+      <!-- GET /players -->
+      <div class="api-endpoint">
+        <div class="api-ep-header" onclick="testAPI('players-all')">
+          <span class="method-badge method-get">GET</span>
+          <span class="api-path">/players</span>
+          <span class="api-ep-desc">Returns all players (data from server)</span>
+          <button class="api-test-btn">▶ Test</button>
+        </div>
+        <div class="api-response-placeholder visible" id="placeholder-players-all">Click ▶ Test to run this endpoint</div>
+        <pre class="api-response" id="response-players-all"></pre>
+      </div>
+
+      <!-- GET /players?game=PUBG -->
+      <div class="api-endpoint">
+        <div class="api-ep-header" onclick="testAPI('players-filter')">
+          <span class="method-badge method-get">GET</span>
+          <span class="api-path">/players?game=PUBG</span>
+          <span class="api-ep-desc">Filter players by game (e.g. PUBG, Valorant, Fortnite)</span>
+          <button class="api-test-btn">▶ Test</button>
+        </div>
+        <div class="api-response-placeholder visible" id="placeholder-players-filter">Click ▶ Test to run this endpoint</div>
+        <pre class="api-response" id="response-players-filter"></pre>
+      </div>
+
+      <!-- GET /tournaments -->
+      <div class="api-endpoint">
+        <div class="api-ep-header" onclick="testAPI('tournaments')">
+          <span class="method-badge method-get">GET</span>
+          <span class="api-path">/tournaments</span>
+          <span class="api-ep-desc">Returns all tournaments</span>
+          <button class="api-test-btn">▶ Test</button>
+        </div>
+        <div class="api-response-placeholder visible" id="placeholder-tournaments">Click ▶ Test to run this endpoint</div>
+        <pre class="api-response" id="response-tournaments"></pre>
+      </div>
+
+      <!-- GET /teams -->
+      <div class="api-endpoint">
+        <div class="api-ep-header" onclick="testAPI('teams')">
+          <span class="method-badge method-get">GET</span>
+          <span class="api-path">/teams</span>
+          <span class="api-ep-desc">Returns all player teams</span>
+          <button class="api-test-btn">▶ Test</button>
+        </div>
+        <div class="api-response-placeholder visible" id="placeholder-teams">Click ▶ Test to run this endpoint</div>
+        <pre class="api-response" id="response-teams"></pre>
+      </div>
+
+      <div style="margin-top:2rem;padding:1.2rem 1.4rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px;font-size:0.82rem;color:var(--muted);font-family:'Orbitron',monospace;letter-spacing:0.04em;line-height:1.8;">
+        <div style="color:var(--accent);font-weight:700;margin-bottom:0.8rem;">📋 Express Server Code (server.js)</div>
+        <pre style="color:var(--text);font-family:'Courier New',monospace;font-size:0.75rem;white-space:pre-wrap;">const express = require('express');
+const app = express();
+
+// GET /players — returns all players from server
+app.get('/players', (req, res) => {
+  const { game } = req.query;  // Filter API: /players?game=PUBG
+  let result = players;
+  if (game) result = players.filter(p => p.game === game);
+  res.json(result);
+});
+
+// GET /tournaments
+app.get('/tournaments', (req, res) => {
+  res.json(tournaments);
+});
+
+// GET /teams
+app.get('/teams', (req, res) => {
+  res.json(teams);
+});
+
+app.listen(3000, () => console.log('Server running on port 3000'));</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =============================================
+// ██████╗  ██████╗ ██╗   ██╗████████╗███████╗
+// ██╔══██╗██╔═══██╗██║   ██║╚══██╔══╝██╔════╝
+// ██████╔╝██║   ██║██║   ██║   ██║   █████╗
+// ██╔══██╗██║   ██║██║   ██║   ██║   ██╔══╝
+// ██║  ██║╚██████╔╝╚██████╔╝   ██║   ███████╗
+// EXPRESS-STYLE API SIMULATION
+// All data comes from "server" (API object below)
+// =============================================
+
+// =============================================
+// THEME
+// =============================================
+const THEME_KEY = 'gamevault_theme';
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const lbl = document.getElementById('theme-label');
+  if (lbl) lbl.textContent = theme === 'dark' ? 'DARK' : 'LIGHT';
+  localStorage.setItem(THEME_KEY, theme);
+}
+
+function toggleTheme() {
+  const curr = document.documentElement.getAttribute('data-theme');
+  const next = curr === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  showToast(next === 'dark' ? '🌙 Dark Mode enabled' : '☀️ Light Mode enabled');
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+// =============================================
+// TOAST
+// =============================================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// =============================================
+// TABS
+// =============================================
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// =============================================
+// =============================================
+// BACKEND API DATA (simulates Express server)
+// In production: this comes from Node.js server
+// =============================================
+// =============================================
+
+const API = {
+
+  // ── GET /players ──────────────────────────
+  players: [
+    { id:1,  name:"Zaid Mirza",    handle:"@z4id",     game:"Valorant", rank:1,  kd:"4.82", wins:312, matches:380, score:9850 },
+    { id:2,  name:"Hamza Khan",    handle:"@hamzk",    game:"Fortnite", rank:2,  kd:"3.91", wins:280, matches:360, score:9200 },
+    { id:3,  name:"Sara Javed",    handle:"@saraj",    game:"LoL",      rank:3,  kd:"3.55", wins:260, matches:340, score:8900 },
+    { id:4,  name:"Ali Raza",      handle:"@ali_r",    game:"CS2",      rank:4,  kd:"3.20", wins:240, matches:330, score:8400 },
+    { id:5,  name:"Fatima Noor",   handle:"@fnoor",    game:"Apex",     rank:5,  kd:"2.98", wins:220, matches:310, score:8100 },
+    { id:6,  name:"Usman Tariq",   handle:"@utariq",   game:"Valorant", rank:6,  kd:"2.75", wins:200, matches:300, score:7800 },
+    { id:7,  name:"Ayesha Butt",   handle:"@aybu",     game:"COD",      rank:7,  kd:"2.60", wins:185, matches:290, score:7500 },
+    { id:8,  name:"Omar Sheikh",   handle:"@omsh",     game:"Fortnite", rank:8,  kd:"2.45", wins:170, matches:280, score:7200 },
+    { id:9,  name:"Bilal Ahmad",   handle:"@bilal9",   game:"CS2",      rank:9,  kd:"2.30", wins:160, matches:270, score:6900 },
+    { id:10, name:"Mehwish Iqbal", handle:"@mehwi",    game:"LoL",      rank:10, kd:"2.18", wins:150, matches:265, score:6600 },
+    { id:11, name:"Shahid Nawaz",  handle:"@shnz",     game:"Apex",     rank:11, kd:"2.05", wins:140, matches:255, score:6300 },
+    { id:12, name:"Hira Malik",    handle:"@hmalik",   game:"Valorant", rank:12, kd:"1.95", wins:130, matches:245, score:6000 },
+    { id:13, name:"Asad Rehman",   handle:"@asadre",   game:"COD",      rank:13, kd:"1.85", wins:122, matches:235, score:5700 },
+    { id:14, name:"Nadia Ali",     handle:"@nali",     game:"PUBG",     rank:14, kd:"1.75", wins:115, matches:228, score:5400 },
+    { id:15, name:"Tariq Mehmood", handle:"@tmehmood", game:"PUBG",     rank:15, kd:"1.65", wins:108, matches:220, score:5100 },
+    { id:16, name:"Sana Hussain",  handle:"@sanahus",  game:"LoL",      rank:16, kd:"1.56", wins:100, matches:210, score:4900 },
+    { id:17, name:"Junaid Baig",   handle:"@jbaig",    game:"Apex",     rank:17, kd:"1.48", wins:93,  matches:202, score:4600 },
+    { id:18, name:"Rabia Shah",    handle:"@rshah",    game:"Valorant", rank:18, kd:"1.40", wins:86,  matches:195, score:4300 },
+  ],
+
+  // ── GET /tournaments ──────────────────────
+  tournaments: [
+    { id:1, name:"Pakistan Valorant Open", game:"Valorant", prize:"₨500,000", status:"live",     slots:16, registered:16, date:"May 14, 2026", format:"5v5 Double Elim", region:"PAK" },
+    { id:2, name:"PubG National League",   game:"PUBG",     prize:"₨300,000", status:"live",     slots:20, registered:20, date:"May 14, 2026", format:"Squad BR",       region:"PAK" },
+    { id:3, name:"Fortnite Summer Cup",    game:"Fortnite", prize:"₨250,000", status:"open",     slots:32, registered:22, date:"May 20, 2026", format:"Solo BR",        region:"ASIA" },
+    { id:4, name:"CS2 Arena Championship", game:"CS2",      prize:"₨400,000", status:"open",     slots:16, registered:10, date:"May 22, 2026", format:"5v5 Single Elim",region:"PAK" },
+    { id:5, name:"Apex Predator Series",   game:"Apex",     prize:"₨200,000", status:"upcoming", slots:30, registered:8,  date:"June 1, 2026",  format:"Trio BR",        region:"ASIA" },
+    { id:6, name:"LoL Pakistan Cup",       game:"LoL",      prize:"₨350,000", status:"upcoming", slots:16, registered:4,  date:"June 5, 2026",  format:"5v5 Round Robin",region:"PAK" },
+    { id:7, name:"GameVault Grand Slam",   game:"Multi",    prize:"₨1,000,000",status:"upcoming", slots:64, registered:20, date:"July 1, 2026",  format:"Multi-game",     region:"PAK" },
+    { id:8, name:"COD Winter League",      game:"COD",      prize:"₨180,000", status:"closed",   slots:16, registered:16, date:"Apr 30, 2026",  format:"4v4 Hardpoint",  region:"PAK" },
+  ],
+
+  // ── GET /teams ────────────────────────────
+  teams: [
+    { id:1, name:"Storm Breakers", tag:"SBK", game:"Valorant", wins:45, losses:12, founded:"2024", members:[
+        { name:"Zaid Mirza",  role:"IGL",    captain:true  },
+        { name:"Usman Tariq", role:"Duelist",captain:false },
+        { name:"Hira Malik",  role:"Sentinel",captain:false},
+        { name:"Rabia Shah",  role:"Support",captain:false },
+        { name:"Asad Rehman", role:"Controller",captain:false}
+      ]},
+    { id:2, name:"Night Raiders",  tag:"NRD", game:"PUBG",     wins:38, losses:18, founded:"2023", members:[
+        { name:"Nadia Ali",    role:"Leader", captain:true  },
+        { name:"Tariq Mehmood",role:"Fragger",captain:false },
+        { name:"Bilal Ahmad",  role:"Sniper", captain:false },
+        { name:"Sara Javed",   role:"Support",captain:false },
+      ]},
+    { id:3, name:"Apex Legends PK",tag:"ALPK",game:"Apex",     wins:29, losses:15, founded:"2024", members:[
+        { name:"Fatima Noor",  role:"IGL",   captain:true  },
+        { name:"Shahid Nawaz", role:"Fragger",captain:false },
+        { name:"Junaid Baig",  role:"Support",captain:false },
+      ]},
+    { id:4, name:"CS Elite",       tag:"CSE", game:"CS2",      wins:52, losses:9,  founded:"2022", members:[
+        { name:"Ali Raza",     role:"AWPer",  captain:true  },
+        { name:"Hamza Khan",   role:"Entry",  captain:false },
+        { name:"Omar Sheikh",  role:"Lurker", captain:false },
+        { name:"Mehwish Iqbal",role:"Support",captain:false },
+        { name:"Ayesha Butt",  role:"Rifler", captain:false },
+      ]},
+    { id:5, name:"LoL Supremacy",  tag:"LLS", game:"LoL",      wins:33, losses:21, founded:"2023", members:[
+        { name:"Mehwish Iqbal",role:"ADC",    captain:true  },
+        { name:"Sana Hussain", role:"Support",captain:false },
+        { name:"Sara Javed",   role:"Mid",    captain:false },
+        { name:"Ali Raza",     role:"Jungle", captain:false },
+        { name:"Bilal Ahmad",  role:"Top",    captain:false },
+      ]},
+    { id:6, name:"Fortnite Force",  tag:"FF",  game:"Fortnite", wins:41, losses:22, founded:"2024", members:[
+        { name:"Hamza Khan",   role:"IGL",    captain:true  },
+        { name:"Omar Sheikh",  role:"Builder",captain:false },
+        { name:"Nadia Ali",    role:"Fragger",captain:false },
+      ]},
+  ],
+
+  // ── Simulated express route handler ───────
+  get(route, query={}) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        if (route === '/players') {
+          let res = [...this.players];
+          if (query.game) res = res.filter(p => p.game === query.game);
+          resolve({ status:200, data: res });
+        } else if (route === '/tournaments') {
+          resolve({ status:200, data: [...this.tournaments] });
+        } else if (route === '/teams') {
+          resolve({ status:200, data: [...this.teams] });
+        } else {
+          resolve({ status:404, data: { error: 'Route not found' } });
+        }
+      }, 50); // Simulate network latency
+    });
+  }
+};
+
+// =============================================
+// PLAYER RENDER (data from API.get('/players'))
+// =============================================
+const GAME_CLASS = {Fortnite:'game-fortnite',Valorant:'game-valorant',COD:'game-cod',LoL:'game-lol',Apex:'game-apex',CS2:'game-cs2',PUBG:'game-pubg'};
+const getGameClass  = g => GAME_CLASS[g] || 'game-cs2';
+const getRankClass  = r => r<=3 ? `rank-${r}` : '';
+const getRankTier   = r => r===1?'◆ DIAMOND':r===2?'★ GOLD':r===3?'● SILVER':r<=5?'▲ PLAT':r<=10?'■ GOLD':'◦ IRON';
+const getInitials   = n => n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+const getWinRate    = (w,m) => m>0 ? Math.round((w/m)*100) : 0;
+
+function renderCard(p, i) {
+  const rc = getRankClass(p.rank), gc = getGameClass(p.game), wr = getWinRate(p.wins,p.matches);
+  return `<div class="player-card ${rc}" style="animation-delay:${Math.min(i*60,400)}ms">
+    <div class="card-inner"><div class="card-front ${gc}">
+      <div class="glow-line"></div>
+      <div class="card-banner">
+        <div class="card-banner-bg"></div>
+        <div class="rank-pill">#${p.rank} ${getRankTier(p.rank)}</div>
+        <div class="game-badge">${p.game}</div>
+        <div class="card-avatar-wrap"><div class="card-avatar">
+          ${getInitials(p.name)}
+          <div class="diamond-badge"><div class="diamond-shape"></div></div>
+          <div class="rank-badge">#${p.rank}</div>
+        </div></div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">${p.name}</div>
+        <div class="card-handle">${p.handle}</div>
+        <div class="card-stats">
+          <div class="stat-box"><div class="stat-val">${p.kd}</div><div class="stat-lbl">K/D</div></div>
+          <div class="stat-box"><div class="stat-val">${p.wins}</div><div class="stat-lbl">Wins</div></div>
+          <div class="stat-box"><div class="stat-val">${(p.score/1000).toFixed(1)}K</div><div class="stat-lbl">Score</div></div>
+        </div>
+        <div class="card-footer">
+          <div class="rank-display"><div class="rank-num">#${p.rank}</div><div class="rank-label">Rank</div></div>
+          <div class="win-rate-bar">
+            <div class="win-rate-label"><span>Win Rate</span><span class="win-rate-val">${wr}%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${wr}%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>`;
+}
+
+let currentPlayers = [], isFirstLoad = true;
+
+function triggerFlip() {
+  document.querySelectorAll('.player-card').forEach((c,i) => {
+    setTimeout(() => {
+      c.classList.add('flipping');
+      c.addEventListener('animationend', () => c.classList.remove('flipping'), {once:true});
+    }, i*40);
+  });
+}
+
+async function renderCards(animate=true) {
+  const query = document.getElementById('search-input').value;
+  const game  = document.getElementById('game-filter').value;
+  const rank  = document.getElementById('rank-filter').value;
+
+  // ── API CALL: GET /players (with optional ?game= filter) ──
+  const res = await API.get('/players', game ? { game } : {});
+  let players = res.data;
+
+  // Client-side filtering (search & rank)
+  if (query.trim()) {
+    const q = query.toLowerCase().trim();
+    players = players.filter(p => p.name.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q));
+  }
+  if (rank) {
+    if (rank === 'top5') players = players.filter(p => p.rank <= 5);
+    else if (rank === 'top10') players = players.filter(p => p.rank <= 10);
+    else players = players.filter(p => p.rank === parseInt(rank));
+    players.sort((a,b) => a.rank - b.rank);
+  }
+
+  const grid = document.getElementById('cards-grid');
+  const changed = currentPlayers.map(p=>p.id).join(',') !== players.map(p=>p.id).join(',');
+  currentPlayers = players;
+
+  document.getElementById('results-count').innerHTML = `<strong>${players.length}</strong> player${players.length!==1?'s':''} found`;
+
+  const filters=[];
+  if(query.trim()) filters.push(`Name: "${query.trim()}"`);
+  if(game) filters.push(`Game: ${game}`);
+  if(rank) filters.push(`Rank: ${rank}`);
+  document.getElementById('active-filters').textContent = filters.length ? `Filters: ${filters.join(' · ')}` : '';
+
+  const lbl = document.getElementById('section-label');
+  if(rank && ['1','2','3','top5','top10'].includes(rank)) { lbl.textContent='◆ Top Ranked Players'; lbl.className='section-label label-top'; }
+  else if(query||game) { lbl.textContent='🔍 Search Results'; lbl.className='section-label label-all'; }
+  else { lbl.textContent='◆ All Players'; lbl.className='section-label label-top'; }
+
+  if(!players.length) {
+    grid.innerHTML='<div class="empty-state"><div class="icon">🎮</div><h3>No Players Found</h3><p>Try a different name, game, or rank filter.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = players.map((p,i)=>renderCard(p,i)).join('');
+  if(changed && !isFirstLoad && animate) triggerFlip();
+  isFirstLoad = false;
+}
+
+function resetFilters() {
+  document.getElementById('search-input').value='';
+  document.getElementById('game-filter').value='';
+  document.getElementById('rank-filter').value='';
+  renderCards(true);
+  showToast('🔄 Filters cleared');
+}
+
+// =============================================
+// TOURNAMENT RENDER (GET /tournaments)
+// =============================================
+const T_BANNER = {Valorant:'tb-valorant',Fortnite:'tb-fortnite',COD:'tb-cod',LoL:'tb-lol',Apex:'tb-apex',CS2:'tb-cs2',PUBG:'tb-pubg',Multi:'tb-multi'};
+const T_STATUS_CLASS = {live:'status-live',open:'status-open',upcoming:'status-upcoming',closed:'status-closed'};
+
+function renderTournamentCard(t) {
+  const bc = T_BANNER[t.game] || 'tb-multi';
+  const sc = T_STATUS_CLASS[t.status] || 'status-closed';
+  const fill = Math.round((t.registered / t.slots) * 100);
+  return `<div class="tournament-card">
+    <div class="t-glow"></div>
+    <div class="tournament-banner ${bc}">
+      <div class="t-name-wrap"><div class="t-name">${t.name}</div><div class="t-game-tag">${t.game} · ${t.region}</div></div>
+      <div class="t-prize-wrap"><div class="t-prize">${t.prize}</div><div class="t-prize-lbl">Prize Pool</div></div>
+    </div>
+    <div class="tournament-body">
+      <div class="t-meta">
+        <div class="t-meta-item"><span>📅</span><strong>${t.date}</strong></div>
+        <div class="t-meta-item"><span>⚙️</span><strong>${t.format}</strong></div>
+        <div class="t-meta-item"><span class="t-status ${sc}"><span class="status-dot"></span>${t.status.toUpperCase()}</span></div>
+      </div>
+      <div class="t-progress-wrap">
+        <div class="t-progress-label"><span>Slots Filled</span><strong>${t.registered}/${t.slots}</strong></div>
+        <div class="t-bar-track"><div class="t-bar-fill" style="width:${fill}%"></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function renderTournaments() {
+  // ── API CALL: GET /tournaments ──
+  const res = await API.get('/tournaments');
+  let tournaments = res.data;
+
+  const search = (document.getElementById('tournament-search')?.value||'').toLowerCase().trim();
+  const status = document.getElementById('tournament-status-filter')?.value||'';
+  const game   = document.getElementById('tournament-game-filter')?.value||'';
+
+  if(search) tournaments = tournaments.filter(t => t.name.toLowerCase().includes(search) || t.game.toLowerCase().includes(search));
+  if(status) tournaments = tournaments.filter(t => t.status === status);
+  if(game)   tournaments = tournaments.filter(t => t.game === game);
+
+  const grid = document.getElementById('tournament-grid');
+  document.getElementById('tournament-results-count').innerHTML = `<strong>${tournaments.length}</strong> tournament${tournaments.length!==1?'s':''} found`;
+  document.getElementById('tab-tournaments-count').textContent = res.data.length;
+
+  if(!tournaments.length) {
+    grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="icon">🏆</div><h3>No Tournaments Found</h3><p>Try a different filter.</p></div>';
+    return;
+  }
+  grid.innerHTML = tournaments.map(t=>renderTournamentCard(t)).join('');
+}
+
+function resetTournamentFilters() {
+  document.getElementById('tournament-search').value='';
+  document.getElementById('tournament-status-filter').value='';
+  document.getElementById('tournament-game-filter').value='';
+  renderTournaments();
+  showToast('🔄 Filters cleared');
+}
+
+// =============================================
+// TEAM RENDER (GET /teams)
+// =============================================
+const TEAM_EMOJIS = {Valorant:'⚡',PUBG:'🔫',Apex:'🔥',CS2:'💎',LoL:'⚔️',Fortnite:'🌀',COD:'🎖️'};
+
+function renderTeamCard(t) {
+  const wr = Math.round((t.wins / (t.wins + t.losses)) * 100);
+  const emoji = TEAM_EMOJIS[t.game] || '🎮';
+  return `<div class="team-card">
+    <div class="team-glow"></div>
+    <div class="team-header">
+      <div class="team-logo" style="background:var(--stat-box-bg)">${emoji}</div>
+      <div class="team-info">
+        <div class="team-name">${t.name}</div>
+        <div class="team-tag">[${t.tag}]</div>
+      </div>
+      <div class="team-game-badge">${t.game}</div>
+    </div>
+    <div class="team-body">
+      <div class="team-stats-row">
+        <div class="team-stat"><div class="team-stat-val">${t.wins}</div><div class="team-stat-lbl">Wins</div></div>
+        <div class="team-stat"><div class="team-stat-val">${t.losses}</div><div class="team-stat-lbl">Losses</div></div>
+        <div class="team-stat"><div class="team-stat-val">${wr}%</div><div class="team-stat-lbl">Win Rate</div></div>
+      </div>
+      <div class="team-members">
+        <div class="team-members-label">👥 Roster (${t.members.length} players)</div>
+        <div class="team-member-list">
+          ${t.members.map(m=>`
+            <div class="team-member">
+              <span>${m.captain?'⭐':'▸'}</span>
+              <span class="${m.captain?'member-captain':''}">${m.name}</span>
+              <span class="member-role">${m.role}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function renderTeams() {
+  // ── API CALL: GET /teams ──
+  const res = await API.get('/teams');
+  let teams = res.data;
+
+  const search = (document.getElementById('team-search')?.value||'').toLowerCase().trim();
+  const game   = document.getElementById('team-game-filter')?.value||'';
+
+  if(search) teams = teams.filter(t => t.name.toLowerCase().includes(search) || t.tag.toLowerCase().includes(search));
+  if(game)   teams = teams.filter(t => t.game === game);
+
+  const grid = document.getElementById('teams-grid');
+  document.getElementById('team-results-count').innerHTML = `<strong>${teams.length}</strong> team${teams.length!==1?'s':''} found`;
+  document.getElementById('tab-teams-count').textContent = res.data.length;
+
+  if(!teams.length) {
+    grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="icon">🛡️</div><h3>No Teams Found</h3><p>Try a different filter.</p></div>';
+    return;
+  }
+  grid.innerHTML = teams.map(t=>renderTeamCard(t)).join('');
+}
+
+function resetTeamFilters() {
+  document.getElementById('team-search').value='';
+  document.getElementById('team-game-filter').value='';
+  renderTeams();
+  showToast('🔄 Filters cleared');
+}
+
+// =============================================
+// API CONSOLE
+// =============================================
+async function testAPI(key) {
+  const placeholderEl = document.getElementById('placeholder-' + key);
+  const responseEl    = document.getElementById('response-' + key);
+
+  if(placeholderEl) { placeholderEl.classList.remove('visible'); placeholderEl.textContent = 'Loading...'; placeholderEl.classList.add('visible'); }
+  if(responseEl)    responseEl.classList.remove('visible');
+
+  let data, route;
+  if(key === 'players-all')    { route='/players';     const r = await API.get('/players');           data = r.data; }
+  else if(key === 'players-filter') { route='/players?game=Valorant'; const r = await API.get('/players', {game:'Valorant'}); data = r.data; }
+  else if(key === 'tournaments'){ route='/tournaments'; const r = await API.get('/tournaments');       data = r.data; }
+  else if(key === 'teams')      { route='/teams';       const r = await API.get('/teams');             data = r.data; }
+
+  if(placeholderEl) placeholderEl.classList.remove('visible');
+  if(responseEl) {
+    responseEl.textContent = `// GET ${route}\n// Status: 200 OK\n\n` + JSON.stringify(data, null, 2);
+    responseEl.classList.add('visible');
+  }
+  showToast(`✅ API: ${route} → ${data.length} records`);
+}
+
+// =============================================
+// INIT
+// =============================================
+async function populateFilters() {
+  const players = API.players;
+  const games = [...new Set(players.map(p=>p.game))].sort();
+  const allGames = [...new Set([...games, ...API.tournaments.map(t=>t.game).filter(g=>g!=='Multi'), ...API.teams.map(t=>t.game)])].sort();
+
+  // Players game filter
+  const sel = document.getElementById('game-filter');
+  games.forEach(g => { const o=document.createElement('option'); o.value=g; o.textContent=g; sel.appendChild(o); });
+
+  // Tournaments game filter
+  const tSel = document.getElementById('tournament-game-filter');
+  [...new Set(API.tournaments.map(t=>t.game))].sort().forEach(g => { const o=document.createElement('option'); o.value=g; o.textContent=g; tSel.appendChild(o); });
+
+  // Teams game filter
+  const tmSel = document.getElementById('team-game-filter');
+  [...new Set(API.teams.map(t=>t.game))].sort().forEach(g => { const o=document.createElement('option'); o.value=g; o.textContent=g; tmSel.appendChild(o); });
+
+  document.getElementById('total-count').textContent  = players.length;
+  document.getElementById('game-count').textContent   = games.length;
+  document.getElementById('tab-players-count').textContent = players.length;
+  const top = players.find(p=>p.rank===1);
+  document.getElementById('top-rank').textContent = top ? top.name.split(' ')[0] : '—';
+}
+
+// Event listeners
+document.getElementById('search-input').addEventListener('input', ()=>renderCards(true));
+document.getElementById('game-filter').addEventListener('change', ()=>renderCards(true));
+document.getElementById('rank-filter').addEventListener('change', ()=>renderCards(true));
+document.getElementById('tournament-search').addEventListener('input', renderTournaments);
+document.getElementById('tournament-status-filter').addEventListener('change', renderTournaments);
+document.getElementById('tournament-game-filter').addEventListener('change', renderTournaments);
+document.getElementById('team-search').addEventListener('input', renderTeams);
+document.getElementById('team-game-filter').addEventListener('change', renderTeams);
+
+// Boot
+(async()=>{
+  await populateFilters();
+  await renderCards(false);
+  await renderTournaments();
+  await renderTeams();
+})();
+</script>
+</body>
+</html>
